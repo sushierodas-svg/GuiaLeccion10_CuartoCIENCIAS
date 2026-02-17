@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ciencias Naturales | Lección 10 | Desarrollo y Crecimiento</title>
+<style>
+  :root {
+    --orange: #db6015;
+    --yellow: #f7be00;
+    --blue-dark: #244b5a;
+    --red: #993921;
+    --bg-light: #f0f8ff;
+    --white: #ffffff;
+    --text-dark: #1a2e36;
+    --shadow: 0 4px 20px rgba(36,75,90,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg-light);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── STAGE ── */
+  #stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── SLIDE ── */
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    background: var(--bg-light);
+  }
+  .slide.active { display: flex; }
+
+  /* ── NAVIGATION ARROWS ── */
+  .nav-arrow {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--blue-dark);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    transition: background 0.2s, transform 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-arrow:hover { background: var(--orange); transform: translateY(-50%) scale(1.1); }
+  .nav-arrow:active { transform: translateY(-50%) scale(0.95); }
+  #prevBtn { left: 8px; }
+  #nextBtn { right: 8px; }
+  .nav-arrow.hidden { opacity: 0; pointer-events: none; }
+
+  /* ── PROGRESS ── */
+  #progress-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 6px;
+    background: rgba(36,75,90,0.15);
+    z-index: 999;
+  }
+  #progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--orange), var(--yellow));
+    transition: width 0.4s ease;
+  }
+  #slide-counter {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.72rem;
+    color: var(--blue-dark);
+    opacity: 0.6;
+    z-index: 999;
+    font-family: Verdana, sans-serif;
+  }
+
+  /* ─────────────────── SHARED COMPONENTS ─────────────────── */
+  .slide-header {
+    background: linear-gradient(135deg, var(--blue-dark) 0%, #1a3a47 100%);
+    color: #fff;
+    padding: 14px 70px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .slide-header .subject-tag {
+    font-size: 0.7rem;
+    background: var(--orange);
+    border-radius: 12px;
+    padding: 3px 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .slide-header .lesson-info {
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
+  .slide-header .logo-text {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--yellow);
+    letter-spacing: 1px;
+  }
+
+  .slide-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 20px 70px 40px;
+  }
+
+  .slide-title {
+    font-size: clamp(1.2rem, 3vw, 1.8rem);
+    font-weight: 800;
+    color: var(--blue-dark);
+    margin-bottom: 18px;
+    border-left: 5px solid var(--orange);
+    padding-left: 14px;
+    line-height: 1.2;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 18px 22px;
+    margin-bottom: 14px;
+  }
+
+  .btn-choice {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: #fff;
+    border: 2px solid var(--blue-dark);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 0.9rem;
+    color: var(--text-dark);
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+    font-family: 'Segoe UI', Tahoma, Verdana, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-choice:hover { background: var(--bg-light); border-color: var(--orange); }
+  .btn-choice.correct { background: #d4f8e8; border-color: #2ecc71; color: #155724; }
+  .btn-choice.incorrect { background: #fde8e8; border-color: #e74c3c; color: #721c24; }
+  .btn-choice:disabled { cursor: default; }
+
+  .feedback-box {
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 0.88rem;
+    margin-top: 8px;
+    display: none;
+    line-height: 1.5;
+  }
+  .feedback-box.correct { background: #d4f8e8; border: 1.5px solid #2ecc71; color: #155724; }
+  .feedback-box.incorrect { background: #fde8e8; border: 1.5px solid #e74c3c; color: #721c24; }
+  .feedback-box.show { display: block; }
+
+  .retry-btn {
+    background: var(--orange);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 22px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+    display: none;
+    transition: background 0.2s;
+    font-family: 'Segoe UI', Tahoma, Verdana, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .retry-btn:hover { background: #c05010; }
+  .retry-btn.show { display: inline-block; }
+
+  .icon-lg { font-size: 2.4rem; margin-bottom: 6px; }
+  .tag {
+    display: inline-block;
+    background: var(--yellow);
+    color: var(--blue-dark);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-right: 6px;
+    margin-bottom: 4px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+  @media (max-width: 600px) {
+    .slide-body { padding: 14px 55px 36px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .slide-header { padding: 12px 55px; }
+  }
+
+  /* ─────────────────── SLIDE 1 – PORTADA ─────────────────── */
+  #s1 {
+    background: linear-gradient(150deg, var(--blue-dark) 0%, #1a3a47 60%, #0e2530 100%);
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: #fff;
+    padding: 20px 80px;
+  }
+  #s1 .badge {
+    background: var(--orange);
+    border-radius: 30px;
+    padding: 6px 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 18px;
+    display: inline-block;
+  }
+  #s1 h1 {
+    font-size: clamp(1.6rem, 5vw, 3rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+  #s1 h1 span { color: var(--yellow); }
+  #s1 .sub {
+    font-size: clamp(0.85rem, 2vw, 1.1rem);
+    opacity: 0.8;
+    margin-bottom: 28px;
+  }
+  #s1 .emoji-hero { font-size: clamp(3rem, 8vw, 5rem); margin-bottom: 14px; line-height: 1; }
+  #s1 .mensaje {
+    background: rgba(247,190,0,0.15);
+    border: 1.5px solid var(--yellow);
+    border-radius: 16px;
+    padding: 14px 22px;
+    font-size: 0.9rem;
+    max-width: 440px;
+    margin: 0 auto;
+    color: #ffe;
+    line-height: 1.5;
+  }
+  .escolaris-logo {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1rem;
+    font-weight: 900;
+    color: var(--yellow);
+    letter-spacing: 2px;
+  }
+
+  /* ─────────────────── SLIDE 2 – OBJETIVOS ─────────────────── */
+  .obj-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    border-left: 5px solid var(--orange);
+  }
+  .obj-num {
+    background: var(--orange);
+    color: #fff;
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .obj-text { font-size: 0.92rem; color: var(--text-dark); line-height: 1.5; }
+
+  /* ─────────────────── SLIDE 3 – CONOCIMIENTOS PREVIOS ─────────────────── */
+  .prev-q {
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    border-top: 4px solid var(--yellow);
+  }
+  .prev-q p { font-size: 0.9rem; color: var(--text-dark); margin-top: 6px; line-height: 1.5; }
+  .prev-q .q-icon { font-size: 1.6rem; }
+
+  /* ─────────────────── SLIDE 4 – PALABRAS CLAVE ─────────────────── */
+  .keyword-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 18px 20px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    border-bottom: 4px solid var(--orange);
+  }
+  .keyword-card .kw { font-size: 1.05rem; font-weight: 800; color: var(--blue-dark); margin: 8px 0 6px; }
+  .keyword-card .def { font-size: 0.82rem; color: #444; line-height: 1.5; }
+
+  /* ─────────────────── SLIDES 5a–5c – CONTENIDO ─────────────────── */
+  .content-block {
+    background: #fff;
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .content-block h3 { color: var(--orange); font-size: 1rem; margin-bottom: 8px; }
+  .content-block p, .content-block li { font-size: 0.88rem; color: var(--text-dark); line-height: 1.6; margin-bottom: 4px; }
+
+  .stage-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    text-align: center;
+    border-top: 4px solid var(--orange);
+  }
+  .stage-card .num {
+    width: 36px; height: 36px;
+    background: var(--blue-dark);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 1rem;
+    margin: 0 auto 8px;
+  }
+  .stage-card h4 { font-size: 0.88rem; color: var(--blue-dark); font-weight: 800; margin-bottom: 4px; }
+  .stage-card p { font-size: 0.78rem; color: #555; line-height: 1.4; }
+
+  /* ─────────────────── SLIDE 6 – EXPLORACIÓN VISUAL ─────────────────── */
+  .explore-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+  }
+  .explore-main {
+    background: #fff;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 8px 30px rgba(36,75,90,0.15);
+    text-align: center;
+    max-width: 520px;
+    width: 100%;
+  }
+  .cycle-container { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
+  .cycle-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--bg-light);
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 80px;
+    border: 2px solid transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cycle-item:hover, .cycle-item.tapped {
+    background: var(--orange);
+    border-color: var(--orange);
+    transform: scale(1.08);
+  }
+  .cycle-item:hover .ci-text, .cycle-item.tapped .ci-text { color: #fff; }
+  .cycle-item:hover .ci-emoji { transform: scale(1.2); }
+  .ci-emoji { font-size: 1.8rem; transition: transform 0.2s; }
+  .ci-text { font-size: 0.72rem; font-weight: 700; color: var(--blue-dark); margin-top: 4px; text-align: center; }
+  .cycle-arrow { font-size: 1.2rem; color: var(--blue-dark); margin: 0 4px; opacity: 0.5; }
+  .explore-hint { font-size: 0.75rem; color: #888; margin-top: 12px; }
+  #explore-detail {
+    margin-top: 14px;
+    background: var(--bg-light);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 0.85rem;
+    color: var(--text-dark);
+    min-height: 50px;
+    display: none;
+    line-height: 1.5;
+    border-left: 4px solid var(--orange);
+  }
+  #explore-detail.show { display: block; }
+
+  /* ─────────────────── ACTIVITIES ─────────────────── */
+  .q-num {
+    display: inline-block;
+    background: var(--blue-dark);
+    color: #fff;
+    border-radius: 8px;
+    padding: 2px 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .question-text { font-size: 0.95rem; color: var(--text-dark); margin-bottom: 14px; font-weight: 600; line-height: 1.4; }
+
+  /* GAME – Clasificar */
+  .game-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border: 2px solid #dde;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 0.88rem;
+    color: var(--text-dark);
+  }
+  .game-item .item-emoji { font-size: 1.3rem; flex-shrink: 0; }
+  .game-item .item-label { flex: 1; font-weight: 600; }
+  .cat-btn {
+    background: var(--bg-light);
+    border: 1.5px solid var(--blue-dark);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--blue-dark);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cat-btn:hover { background: var(--blue-dark); color: #fff; }
+  .cat-btn.selected { background: var(--orange); color: #fff; border-color: var(--orange); }
+  .cat-btn.correct { background: #2ecc71; color: #fff; border-color: #2ecc71; }
+  .cat-btn.wrong { background: #e74c3c; color: #fff; border-color: #e74c3c; }
+
+  .check-btn {
+    background: var(--blue-dark);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 26px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .check-btn:hover { background: var(--orange); }
+
+  /* METACOGNITION */
+  .meta-option {
+    background: #fff;
+    border: 2px solid var(--blue-dark);
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: all 0.2s;
+    color: var(--text-dark);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .meta-option:hover { background: var(--yellow); border-color: var(--yellow); }
+  .meta-option.selected { background: var(--yellow); border-color: var(--orange); font-weight: 700; }
+
+  /* CIERRE */
+  #s12 {
+    background: linear-gradient(150deg, #1a3a47 0%, var(--blue-dark) 100%);
+    color: #fff;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px 80px;
+  }
+  #s12 .trophy { font-size: clamp(3rem, 8vw, 5rem); margin-bottom: 14px; }
+  #s12 h2 { font-size: clamp(1.4rem, 4vw, 2.2rem); font-weight: 900; margin-bottom: 10px; }
+  #s12 h2 span { color: var(--yellow); }
+  #s12 p { font-size: 0.95rem; opacity: 0.85; max-width: 400px; margin: 0 auto 20px; line-height: 1.6; }
+  .sello {
+    background: var(--orange);
+    border-radius: 50%;
+    width: 110px; height: 110px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+    box-shadow: 0 0 0 8px rgba(219,96,21,0.3), 0 0 0 16px rgba(219,96,21,0.1);
+  }
+  .sello .sello-icon { font-size: 2.2rem; }
+  .sello .sello-text { font-size: 0.6rem; font-weight: 900; letter-spacing: 1px; color: #fff; margin-top: 2px; }
+  .stars { font-size: 1.6rem; letter-spacing: 4px; margin: 8px 0; }
+
+  /* REPASO */
+  .repaso-score {
+    text-align: center;
+    padding: 16px;
+    background: var(--blue-dark);
+    color: #fff;
+    border-radius: 14px;
+    margin-top: 12px;
+    display: none;
+  }
+  .repaso-score h3 { font-size: 1.4rem; }
+  .repaso-score p { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+
+  .step-indicator {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .step-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #dde;
+    transition: background 0.3s;
+  }
+  .step-dot.done { background: var(--orange); }
+  .step-dot.current { background: var(--blue-dark); }
+
+  /* Scroll helpers */
+  .slide-body::-webkit-scrollbar { width: 4px; }
+  .slide-body::-webkit-scrollbar-track { background: transparent; }
+  .slide-body::-webkit-scrollbar-thumb { background: rgba(36,75,90,0.3); border-radius: 4px; }
+
+  /* Animations */
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .slide.active { animation: fadeSlide 0.35s ease; }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .feedback-box.show { animation: popIn 0.3s ease; }
+</style>
+</head>
+<body>
+
+<!-- NAVIGATION ARROWS -->
+<button class="nav-arrow hidden" id="prevBtn" onclick="navigate(-1)" aria-label="Anterior">&#8592;</button>
+<button class="nav-arrow" id="nextBtn" onclick="navigate(1)" aria-label="Siguiente">&#8594;</button>
+
+<!-- PROGRESS -->
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<div id="slide-counter"></div>
+
+<div id="stage">
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 1 – PORTADA
+══════════════════════════════════════════════════════ -->
+<div class="slide active" id="s1">
+  <div class="escolaris-logo">ESCOLARIS</div>
+  <div class="emoji-hero">🌱🦋🐛🌳</div>
+  <div class="badge">🔬 Ciencias Naturales · 4° Primaria</div>
+  <h1>Lección 10<br><span>Desarrollo y Crecimiento</span></h1>
+  <p class="sub">de los seres vivos</p>
+  <div class="mensaje">
+    ✨ ¡Hola! Hoy vas a descubrir cómo crecen y cambian los seres vivos a lo largo de su vida. ¡Prepárate para explorar la naturaleza!
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 2 – OBJETIVOS
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s2">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">🎯 Objetivos de Aprendizaje</div>
+    <div class="obj-card">
+      <div class="obj-num">1</div>
+      <div class="obj-text"><strong>Identificar</strong> las etapas del desarrollo y crecimiento en diferentes seres vivos: animales y plantas.</div>
+    </div>
+    <div class="obj-card">
+      <div class="obj-num">2</div>
+      <div class="obj-text"><strong>Comprender</strong> qué necesitan los seres vivos para crecer y desarrollarse de forma saludable.</div>
+    </div>
+    <div class="obj-card">
+      <div class="obj-num">3</div>
+      <div class="obj-text"><strong>Comparar</strong> ciclos de vida sencillos y relacionarlos con cambios observables en la naturaleza.</div>
+    </div>
+    <div class="card" style="background: linear-gradient(135deg,#fff8e1,#fff); border-left: 4px solid var(--yellow); padding: 12px 18px; font-size: 0.85rem; color: var(--text-dark); line-height: 1.5;">
+      💡 <strong>¿Qué vamos a hacer?</strong> Leer, explorar, jugar y responder preguntas para aprender sobre cómo crecen los seres vivos.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 3 – CONOCIMIENTOS PREVIOS
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s3">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">💭 ¿Qué sabes ya?</div>
+    <p style="font-size:0.85rem; color:#555; margin-bottom:14px; line-height:1.5;">Antes de comenzar, reflexiona sobre estas preguntas. No hay respuestas incorrectas.</p>
+    <div class="prev-q">
+      <div class="q-icon">🐣</div>
+      <p><strong>¿Cómo nacen los pollos?</strong> ¿Sabes cómo cambia un pollito hasta convertirse en gallina adulta?</p>
+    </div>
+    <div class="prev-q">
+      <div class="q-icon">🌿</div>
+      <p><strong>¿Qué necesita una semilla</strong> para convertirse en una planta grande y fuerte?</p>
+    </div>
+    <div class="prev-q">
+      <div class="q-icon">👶</div>
+      <p><strong>¿Cómo has cambiado tú?</strong> ¿En qué eras diferente cuando eras bebé comparado con ahora?</p>
+    </div>
+    <div class="card" style="background: var(--blue-dark); color:#fff; font-size:0.85rem; line-height:1.5;">
+      🧠 <strong>Recuerda:</strong> El crecimiento y el desarrollo son características que comparten todos los seres vivos: animales, plantas y las personas.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 4 – PALABRAS CLAVE
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s4">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">📖 Palabras Clave</div>
+    <p style="font-size:0.82rem; color:#666; margin-bottom:16px;">Aprende estos conceptos importantes antes de continuar.</p>
+    <div class="grid-3">
+      <div class="keyword-card">
+        <div class="icon-lg">🌱</div>
+        <div class="kw">Crecimiento</div>
+        <div class="def">Aumento del tamaño o masa de un ser vivo con el paso del tiempo.</div>
+      </div>
+      <div class="keyword-card">
+        <div class="icon-lg">🔄</div>
+        <div class="kw">Desarrollo</div>
+        <div class="def">Cambios en la forma, estructura o capacidades de un ser vivo a lo largo de su vida.</div>
+      </div>
+      <div class="keyword-card">
+        <div class="icon-lg">♻️</div>
+        <div class="kw">Ciclo de vida</div>
+        <div class="def">Serie de etapas que vive un ser vivo desde su nacimiento hasta que se reproduce.</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;">
+      <span class="tag">🦋 Metamorfosis</span>
+      <span class="tag">🥚 Nacimiento</span>
+      <span class="tag">🪴 Germinación</span>
+      <span class="tag">🌸 Reproducción</span>
+    </div>
+    <div class="card" style="margin-top:12px; font-size:0.83rem; line-height:1.5; color:var(--text-dark);">
+      💡 <strong>Sabías que:</strong> Todos los seres vivos tienen un ciclo de vida. Aunque son diferentes entre sí, todos nacen, crecen, se desarrollan y se reproducen.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 5a – CONTENIDO: ¿Qué es el desarrollo?
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s5a">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">📚 El Crecimiento y Desarrollo de los Seres Vivos</div>
+    <div class="content-block">
+      <h3>🌍 ¿Qué es crecer?</h3>
+      <p>Crecer significa aumentar en tamaño. Cuando comes bien y haces ejercicio, tu cuerpo crece: te vuelves más alto, más pesado y más fuerte.</p>
+      <p>Lo mismo pasa con los animales y las plantas: aumentan su tamaño con el tiempo.</p>
+    </div>
+    <div class="content-block">
+      <h3>🔄 ¿Qué es desarrollarse?</h3>
+      <p>Desarrollarse va más allá del tamaño. Un ser vivo se desarrolla cuando <strong>cambia su forma, aprende nuevas habilidades o adquiere nuevas características</strong>.</p>
+      <p>Por ejemplo, una oruga que se convierte en mariposa no solo creció, ¡se transformó completamente!</p>
+    </div>
+    <div class="content-block" style="border-left: 4px solid var(--yellow); background: #fffde7;">
+      <h3>🔑 Diferencia importante</h3>
+      <p><strong>Crecer</strong> = cambio de tamaño o masa.<br>
+      <strong>Desarrollarse</strong> = cambio de forma, estructura o capacidades.</p>
+      <p>Un ser vivo puede crecer sin cambiar mucho su forma, pero el desarrollo implica transformaciones más complejas.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 5b – CONTENIDO: Ciclo de vida animal
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s5b">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">🦋 Ciclo de Vida de los Animales</div>
+    <p style="font-size:0.85rem; color:#555; margin-bottom:14px; line-height:1.5;">Los animales pasan por etapas durante su vida. Aquí vemos dos ejemplos:</p>
+    <div class="content-block">
+      <h3>🦋 Mariposa – Metamorfosis completa</h3>
+      <div class="grid-2" style="margin-top:8px;">
+        <div class="stage-card"><div class="num">1</div><h4>Huevo 🥚</h4><p>La mariposa pone huevos en las hojas. Son muy pequeños y frágiles.</p></div>
+        <div class="stage-card"><div class="num">2</div><h4>Larva (oruga) 🐛</h4><p>Del huevo nace una oruga que come hojas constantemente para crecer.</p></div>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <div class="stage-card"><div class="num">3</div><h4>Pupa (crisálida) 🫘</h4><p>La oruga se envuelve en un capullo. Dentro, su cuerpo se transforma.</p></div>
+        <div class="stage-card"><div class="num">4</div><h4>Adulto 🦋</h4><p>Sale una mariposa adulta con alas. Ya puede volar y reproducirse.</p></div>
+      </div>
+    </div>
+    <div class="content-block">
+      <h3>🐶 Perro – Sin metamorfosis</h3>
+      <p>Los mamíferos como los perros <strong>no tienen metamorfosis</strong>. Nacen vivos, crecen gradualmente y su forma no cambia radicalmente.</p>
+      <p style="margin-top:4px;">🐕 <strong>Etapas:</strong> Cachorro → Juvenil → Adulto → Vejez</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 5c – CONTENIDO: Ciclo de vida planta
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s5c">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">🌱 Ciclo de Vida de las Plantas</div>
+    <p style="font-size:0.85rem; color:#555; margin-bottom:14px; line-height:1.5;">Las plantas con flores también tienen un ciclo de vida fascinante:</p>
+    <div class="grid-2">
+      <div class="stage-card"><div class="num">1</div><h4>Semilla 🌰</h4><p>Contiene toda la información necesaria para formar una nueva planta.</p></div>
+      <div class="stage-card"><div class="num">2</div><h4>Germinación 🌱</h4><p>Con agua, luz y tierra, la semilla comienza a brotar. Salen la raíz y el tallo.</p></div>
+      <div class="stage-card"><div class="num">3</div><h4>Plántula 🌿</h4><p>Pequeña planta joven con hojas. Comienza a hacer su propio alimento con la fotosíntesis.</p></div>
+      <div class="stage-card"><div class="num">4</div><h4>Planta adulta 🌳</h4><p>Planta completamente desarrollada con raíz, tallo, hojas y flores.</p></div>
+    </div>
+    <div class="stage-card" style="margin-top:12px; border-top-color: var(--red);">
+      <div class="num" style="background:var(--red);">5</div>
+      <h4>Flor, Fruto y Semilla nueva 🌸🍎🌰</h4>
+      <p>La flor se poliniza, se forma un fruto y dentro hay nuevas semillas. ¡El ciclo comienza de nuevo!</p>
+    </div>
+    <div class="card" style="margin-top:12px; font-size:0.82rem; background: #e8f5e9; border-left: 4px solid #2ecc71; line-height:1.5;">
+      💡 <strong>Las plantas necesitan:</strong> agua 💧, luz solar ☀️, dióxido de carbono 🌬️ y nutrientes del suelo 🪨 para crecer y desarrollarse correctamente.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 6 – EXPLORACIÓN VISUAL
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s6">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body" style="display:flex; flex-direction:column; justify-content:center;">
+    <div class="slide-title">🔍 Explora el Ciclo de Vida</div>
+    <p style="font-size:0.82rem; color:#666; margin-bottom:16px;">👆 Toca cada etapa para saber más sobre ella.</p>
+    <div class="explore-main">
+      <div class="cycle-container">
+        <div class="cycle-item" onclick="showDetail('huevo','🥚 <strong>Huevo</strong>: Primera etapa del ciclo de la mariposa. La madre pone los huevos en hojas tiernas para que la oruga tenga comida al nacer.')">
+          <span class="ci-emoji">🥚</span><span class="ci-text">Huevo</span>
+        </div>
+        <span class="cycle-arrow">→</span>
+        <div class="cycle-item" onclick="showDetail('oruga','🐛 <strong>Oruga (larva)</strong>: Come sin parar para crecer. Su único objetivo es almacenar energía para la transformación.')">
+          <span class="ci-emoji">🐛</span><span class="ci-text">Oruga</span>
+        </div>
+        <span class="cycle-arrow">→</span>
+        <div class="cycle-item" onclick="showDetail('crisalida','🫘 <strong>Crisálida (pupa)</strong>: Etapa de transformación. Dentro del capullo, la oruga reorganiza todos sus tejidos para convertirse en mariposa.')">
+          <span class="ci-emoji">🫘</span><span class="ci-text">Crisálida</span>
+        </div>
+        <span class="cycle-arrow">→</span>
+        <div class="cycle-item" onclick="showDetail('mariposa','🦋 <strong>Mariposa adulta</strong>: Sale del capullo con alas. Puede volar, alimentarse de néctar y poner nuevos huevos. ¡El ciclo continúa!')">
+          <span class="ci-emoji">🦋</span><span class="ci-text">Mariposa</span>
+        </div>
+      </div>
+      <div id="explore-detail"></div>
+      <p class="explore-hint">👆 Toca cada etapa del ciclo</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 7 – ACTIVIDAD DE COMPRENSIÓN
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s7">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">✏️ Actividad de Comprensión</div>
+    <p style="font-size:0.82rem; color:#666; margin-bottom:16px;">Lee cada pregunta y elige la respuesta correcta.</p>
+
+    <!-- Q1 -->
+    <div class="card" id="q1-card">
+      <span class="q-num">Pregunta 1</span>
+      <p class="question-text">¿Cuál de los siguientes es un ejemplo de <strong>desarrollo</strong> en un animal?</p>
+      <button class="btn-choice" onclick="checkQ(1,'a')">A) Un perro pasa de 2 kg a 10 kg</button>
+      <button class="btn-choice" onclick="checkQ(1,'b')">B) Una oruga se transforma en mariposa 🦋</button>
+      <button class="btn-choice" onclick="checkQ(1,'c')">C) Una planta crece 5 cm en una semana</button>
+      <button class="btn-choice" onclick="checkQ(1,'d')">D) Un niño aumenta 3 cm de estatura</button>
+      <div class="feedback-box" id="fb1"></div>
+      <button class="retry-btn" id="retry1" onclick="resetQ(1)">🔄 Intentar de nuevo</button>
+    </div>
+
+    <!-- Q2 -->
+    <div class="card" id="q2-card">
+      <span class="q-num">Pregunta 2</span>
+      <p class="question-text">¿Qué necesita principalmente una semilla para <strong>germinar</strong>?</p>
+      <button class="btn-choice" onclick="checkQ(2,'a')">A) Solo luz solar ☀️</button>
+      <button class="btn-choice" onclick="checkQ(2,'b')">B) Solo tierra fértil</button>
+      <button class="btn-choice" onclick="checkQ(2,'c')">C) Agua, luz y tierra adecuada 💧☀️🪨</button>
+      <button class="btn-choice" onclick="checkQ(2,'d')">D) Aire frío y sombra</button>
+      <div class="feedback-box" id="fb2"></div>
+      <button class="retry-btn" id="retry2" onclick="resetQ(2)">🔄 Intentar de nuevo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 8 – JUEGO EDUCATIVO: Clasificar
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s8">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">🎮 Juego: ¡Clasifica los cambios!</div>
+    <p style="font-size:0.85rem; color:#555; margin-bottom:6px; line-height:1.5;">Para cada cambio, elige si es <strong>Crecimiento</strong> (solo aumenta en tamaño) o <strong>Desarrollo</strong> (cambia su forma o capacidades). Luego toca <em>Verificar</em>.</p>
+
+    <div id="game-items">
+      <div class="game-item" id="gi1">
+        <span class="item-emoji">🐸</span>
+        <span class="item-label">Un renacuajo pierde la cola y le salen patas para convertirse en rana</span>
+        <button class="cat-btn" id="gi1-C" onclick="selectCat(1,'C')">Crecimiento</button>
+        <button class="cat-btn" id="gi1-D" onclick="selectCat(1,'D')">Desarrollo</button>
+      </div>
+      <div class="game-item" id="gi2">
+        <span class="item-emoji">🌵</span>
+        <span class="item-label">Un cactus pasa de medir 10 cm a medir 40 cm en 5 años</span>
+        <button class="cat-btn" id="gi2-C" onclick="selectCat(2,'C')">Crecimiento</button>
+        <button class="cat-btn" id="gi2-D" onclick="selectCat(2,'D')">Desarrollo</button>
+      </div>
+      <div class="game-item" id="gi3">
+        <span class="item-emoji">🐣</span>
+        <span class="item-label">Un polluelo rompe el cascarón y sale un pollito</span>
+        <button class="cat-btn" id="gi3-C" onclick="selectCat(3,'C')">Crecimiento</button>
+        <button class="cat-btn" id="gi3-D" onclick="selectCat(3,'D')">Desarrollo</button>
+      </div>
+      <div class="game-item" id="gi4">
+        <span class="item-emoji">🐋</span>
+        <span class="item-label">Una ballena bebé aumenta de peso rápidamente bebiendo leche materna</span>
+        <button class="cat-btn" id="gi4-C" onclick="selectCat(4,'C')">Crecimiento</button>
+        <button class="cat-btn" id="gi4-D" onclick="selectCat(4,'D')">Desarrollo</button>
+      </div>
+    </div>
+    <button class="check-btn" id="gameCheckBtn" onclick="checkGame()">✅ Verificar respuestas</button>
+    <div class="feedback-box" id="game-feedback"></div>
+    <button class="retry-btn" id="game-retry" onclick="resetGame()">🔄 Intentar de nuevo</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 9 – APLICACIÓN PRÁCTICA
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s9">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">🌍 Lo que aprendiste en la vida real</div>
+
+    <div class="card" style="background: linear-gradient(135deg,#e3f2fd,#fff); border-left:5px solid var(--blue-dark); margin-bottom:14px;">
+      <p style="font-size:0.9rem; line-height:1.6; color:var(--text-dark);">
+        🌿 <strong>Situación:</strong> Sofía plantó una semilla de frijol en una maceta. La puso en una ventana con luz solar y la regó cada dos días. Después de una semana, vio una pequeña plantita verde. Tres semanas después, la planta tenía hojas grandes y flores amarillas.
+      </p>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <p style="font-size:0.9rem; font-weight:600; color:var(--blue-dark); margin-bottom:12px;">📌 ¿Qué observó Sofía en su planta?</p>
+      <button class="btn-choice" onclick="checkAp('a')">A) La planta solo cambió de tamaño, eso es crecimiento</button>
+      <button class="btn-choice" onclick="checkAp('b')">B) La planta creció en tamaño Y desarrolló nuevas estructuras como hojas y flores ✅</button>
+      <button class="btn-choice" onclick="checkAp('c')">C) La planta se movió al lugar más soleado sola</button>
+      <div class="feedback-box" id="fb-ap"></div>
+      <button class="retry-btn" id="retry-ap" onclick="resetAp()">🔄 Intentar de nuevo</button>
+    </div>
+
+    <div class="card" style="background:#e8f5e9; border-left:4px solid #2ecc71; font-size:0.85rem; line-height:1.6; color:var(--text-dark);">
+      🤔 <strong>Reflexiona:</strong> ¿Tienes en casa alguna planta o animal? ¿Puedes identificar en qué etapa de su ciclo de vida se encuentra?
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 10 – REPASO FINAL
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s10">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">🔁 Repaso Final</div>
+    <p style="font-size:0.82rem; color:#666; margin-bottom:10px;">Responde las siguientes preguntas para revisar lo que aprendiste.</p>
+    <div id="repaso-container">
+      <div class="step-indicator" id="step-dots"></div>
+      <div id="repaso-q"></div>
+    </div>
+    <div class="repaso-score" id="repaso-score"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 11 – METACOGNICIÓN
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s11">
+  <div class="slide-header">
+    <span class="subject-tag">🔬 Ciencias Naturales</span>
+    <span class="lesson-info">Lección 10 · 4° Primaria</span>
+    <span class="logo-text">ESCOLARIS</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-title">🧠 ¿Cómo aprendiste hoy?</div>
+    <p style="font-size:0.85rem; color:#555; margin-bottom:16px; line-height:1.5;">Reflexiona sobre tu aprendizaje. Toca la respuesta que más te identifique:</p>
+
+    <div class="card">
+      <p style="font-size:0.9rem; font-weight:700; color:var(--blue-dark); margin-bottom:10px;">¿Qué fue lo más importante que aprendiste hoy?</p>
+      <div class="meta-option" onclick="selectMeta(this)">🦋 Cómo se transforma la mariposa en su ciclo de vida</div>
+      <div class="meta-option" onclick="selectMeta(this)">🌱 Las etapas del ciclo de vida de una planta</div>
+      <div class="meta-option" onclick="selectMeta(this)">🔄 La diferencia entre crecimiento y desarrollo</div>
+      <div class="meta-option" onclick="selectMeta(this)">📖 Que todos los seres vivos tienen un ciclo de vida</div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <p style="font-size:0.9rem; font-weight:700; color:var(--blue-dark); margin-bottom:10px;">¿Cómo te sentiste con la lección de hoy?</p>
+      <div class="meta-option" onclick="selectMeta(this)">😄 Aprendí fácilmente todo el contenido</div>
+      <div class="meta-option" onclick="selectMeta(this)">🤔 Entendí bastante pero me quedan algunas dudas</div>
+      <div class="meta-option" onclick="selectMeta(this)">💪 Fue un poco difícil pero lo intenté</div>
+    </div>
+
+    <div class="card" style="background:var(--bg-light); border-left:4px solid var(--yellow); font-size:0.85rem; line-height:1.5; color:var(--text-dark);">
+      ✨ <strong>¿Qué pregunta harías?</strong> Si pudieras preguntarle algo más a tu maestro sobre el crecimiento de los seres vivos, ¿qué preguntarías? Escríbelo en tu cuaderno.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 12 – CIERRE
+══════════════════════════════════════════════════════ -->
+<div class="slide" id="s12">
+  <span class="escolaris-logo">ESCOLARIS</span>
+  <div class="sello">
+    <span class="sello-icon">🏆</span>
+    <span class="sello-text">COMPLETADA</span>
+  </div>
+  <h2>¡Excelente <span>trabajo!</span></h2>
+  <div class="stars">⭐⭐⭐⭐⭐</div>
+  <p>Terminaste la <strong>Lección 10</strong>. Ahora conoces las etapas del ciclo de vida de los seres vivos, la diferencia entre crecimiento y desarrollo, y lo que necesitan para vivir sanos.</p>
+  <div style="background:rgba(247,190,0,0.15); border:1.5px solid var(--yellow); border-radius:16px; padding:14px 22px; max-width:420px; margin:0 auto; font-size:0.88rem; line-height:1.6; color:#ffe;">
+    🌱 <strong>Recuerda:</strong><br>
+    Todos los seres vivos nacen, crecen, se desarrollan y se reproducen. ¡Tú también eres parte de la naturaleza!
+  </div>
+  <div style="margin-top:16px; font-size:0.78rem; opacity:0.6;">
+    Ciencias Naturales · 4° Primaria · Lección 10 · Colegio Escolaris
+  </div>
+</div>
+
+</div><!-- /#stage -->
+
+<script>
+// ──────────────────────────────────────────
+// SLIDE NAVIGATION
+// ──────────────────────────────────────────
+const SLIDE_IDS = ['s1','s2','s3','s4','s5a','s5b','s5c','s6','s7','s8','s9','s10','s11','s12'];
+let current = 0;
+
+function navigate(dir) {
+  const next = current + dir;
+  if (next < 0 || next >= SLIDE_IDS.length) return;
+  document.getElementById(SLIDE_IDS[current]).classList.remove('active');
+  current = next;
+  document.getElementById(SLIDE_IDS[current]).classList.add('active');
+  // Scroll to top
+  const body = document.getElementById(SLIDE_IDS[current]).querySelector('.slide-body');
+  if (body) body.scrollTop = 0;
+  updateUI();
+  if (SLIDE_IDS[current] === 's10') initRepaso();
+}
+
+function updateUI() {
+  document.getElementById('prevBtn').classList.toggle('hidden', current === 0);
+  document.getElementById('nextBtn').classList.toggle('hidden', current === SLIDE_IDS.length - 1);
+  const pct = ((current + 1) / SLIDE_IDS.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('slide-counter').textContent = (current + 1) + ' / ' + SLIDE_IDS.length;
+}
+updateUI();
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') navigate(-1);
+});
+
+// Swipe support
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', e => {
+  const diff = touchStartX - e.changedTouches[0].clientX;
+  if (Math.abs(diff) > 50) navigate(diff > 0 ? 1 : -1);
+}, {passive:true});
+
+// ──────────────────────────────────────────
+// SLIDE 6 – EXPLORE
+// ──────────────────────────────────────────
+function showDetail(id, text) {
+  document.querySelectorAll('.cycle-item').forEach(el => el.classList.remove('tapped'));
+  const det = document.getElementById('explore-detail');
+  det.innerHTML = text;
+  det.classList.add('show');
+}
+
+// ──────────────────────────────────────────
+// SLIDE 7 – COMPRENSIÓN
+// ──────────────────────────────────────────
+const Q_ANSWERS = { 1: 'b', 2: 'c' };
+const Q_FEEDBACK = {
+  1: {
+    b: { type:'correct', msg:'✅ ¡Correcto! La transformación de oruga en mariposa es un ejemplo de desarrollo, porque hay un cambio radical en la forma y estructura del animal (metamorfosis completa).' },
+    other: { type:'incorrect', msg:'❌ Esa no es la respuesta correcta. Recuerda: el <strong>desarrollo</strong> implica un cambio de forma o estructura. Una oruga que se convierte en mariposa cambia completamente, eso es desarrollo. ¡Inténtalo de nuevo!' }
+  },
+  2: {
+    c: { type:'correct', msg:'✅ ¡Muy bien! Una semilla necesita agua, luz solar y tierra adecuada para germinar. Estos tres elementos juntos permiten que empiece a crecer la raíz y el tallo.' },
+    other: { type:'incorrect', msg:'❌ No es la respuesta correcta. Las semillas necesitan varios elementos a la vez: agua 💧, luz ☀️ y tierra 🪨. Solo uno de ellos no es suficiente. ¡Vuelve a intentarlo!' }
+  }
+};
+
+function checkQ(qNum, choice) {
+  const card = document.getElementById('q' + qNum + '-card');
+  const fb = document.getElementById('fb' + qNum);
+  const retry = document.getElementById('retry' + qNum);
+  const btns = card.querySelectorAll('.btn-choice');
+  btns.forEach(b => { b.disabled = true; });
+  const correct = Q_ANSWERS[qNum];
+  const isCorrect = choice === correct;
+  const feedbackData = isCorrect ? Q_FEEDBACK[qNum][choice] : Q_FEEDBACK[qNum]['other'];
+  btns.forEach(b => {
+    const ch = b.getAttribute('onclick').match(/'([a-d])'\)/)[1];
+    if (ch === correct) b.classList.add('correct');
+    else if (ch === choice && !isCorrect) b.classList.add('incorrect');
+  });
+  fb.innerHTML = feedbackData.msg;
+  fb.className = 'feedback-box show ' + feedbackData.type;
+  if (!isCorrect) retry.classList.add('show');
+}
+
+function resetQ(qNum) {
+  const card = document.getElementById('q' + qNum + '-card');
+  const fb = document.getElementById('fb' + qNum);
+  const retry = document.getElementById('retry' + qNum);
+  card.querySelectorAll('.btn-choice').forEach(b => { b.disabled = false; b.className = 'btn-choice'; });
+  fb.className = 'feedback-box';
+  fb.innerHTML = '';
+  retry.classList.remove('show');
+}
+
+// ──────────────────────────────────────────
+// SLIDE 8 – JUEGO
+// ──────────────────────────────────────────
+const GAME_CORRECT = { 1: 'D', 2: 'C', 3: 'D', 4: 'C' };
+const GAME_SELECTIONS = { 1: null, 2: null, 3: null, 4: null };
+
+function selectCat(item, cat) {
+  GAME_SELECTIONS[item] = cat;
+  ['C','D'].forEach(c => {
+    const btn = document.getElementById('gi'+item+'-'+c);
+    btn.classList.toggle('selected', c === cat);
+  });
+}
+
+function checkGame() {
+  let correct = 0;
+  let allSelected = true;
+  for (let i = 1; i <= 4; i++) {
+    if (!GAME_SELECTIONS[i]) { allSelected = false; break; }
+  }
+  if (!allSelected) {
+    const fb = document.getElementById('game-feedback');
+    fb.innerHTML = '⚠️ Debes clasificar <strong>todos</strong> los cambios antes de verificar.';
+    fb.className = 'feedback-box show incorrect';
+    return;
+  }
+  for (let i = 1; i <= 4; i++) {
+    const sel = GAME_SELECTIONS[i];
+    const corr = GAME_CORRECT[i];
+    const selBtn = document.getElementById('gi'+i+'-'+sel);
+    const corrBtn = document.getElementById('gi'+i+'-'+corr);
+    if (sel === corr) { selBtn.classList.remove('selected'); selBtn.classList.add('correct'); correct++; }
+    else {
+      selBtn.classList.remove('selected'); selBtn.classList.add('wrong');
+      corrBtn.classList.add('correct');
+    }
+    ['C','D'].forEach(c => { document.getElementById('gi'+i+'-'+c).disabled = true; });
+  }
+  document.getElementById('gameCheckBtn').disabled = true;
+  const fb = document.getElementById('game-feedback');
+  const retry = document.getElementById('game-retry');
+  if (correct === 4) {
+    fb.innerHTML = '🎉 ¡Perfecto! Clasificaste los 4 cambios correctamente. ¡Demuestras que comprendes muy bien la diferencia entre crecimiento y desarrollo!';
+    fb.className = 'feedback-box show correct';
+  } else {
+    fb.innerHTML = `⭐ Acertaste ${correct} de 4. <br><br>
+    <strong>Recuerda:</strong><br>
+    • <strong>Crecimiento</strong> = solo aumenta en tamaño o masa.<br>
+    • <strong>Desarrollo</strong> = cambia la forma, estructura o capacidades.<br><br>
+    Los cambios marcados en verde eran los correctos. ¡Inténtalo de nuevo!`;
+    fb.className = 'feedback-box show incorrect';
+    retry.classList.add('show');
+  }
+}
+
+function resetGame() {
+  for (let i = 1; i <= 4; i++) {
+    GAME_SELECTIONS[i] = null;
+    ['C','D'].forEach(c => {
+      const btn = document.getElementById('gi'+i+'-'+c);
+      btn.className = 'cat-btn';
+      btn.disabled = false;
+    });
+  }
+  document.getElementById('gameCheckBtn').disabled = false;
+  const fb = document.getElementById('game-feedback');
+  fb.className = 'feedback-box';
+  fb.innerHTML = '';
+  document.getElementById('game-retry').classList.remove('show');
+}
+
+// ──────────────────────────────────────────
+// SLIDE 9 – APLICACIÓN
+// ──────────────────────────────────────────
+function checkAp(choice) {
+  const fb = document.getElementById('fb-ap');
+  const retry = document.getElementById('retry-ap');
+  const btns = document.querySelectorAll('#s9 .btn-choice');
+  btns.forEach(b => b.disabled = true);
+  if (choice === 'b') {
+    btns.forEach(b => { if (b.getAttribute('onclick').includes("'b'")) b.classList.add('correct'); });
+    fb.innerHTML = '✅ ¡Excelente! Sofía observó tanto <strong>crecimiento</strong> (la planta se hizo más grande) como <strong>desarrollo</strong> (aparecieron nuevas estructuras como hojas y flores). ¡Los dos procesos ocurrieron juntos!';
+    fb.className = 'feedback-box show correct';
+  } else {
+    btns.forEach(b => {
+      if (b.getAttribute('onclick').includes("'b'")) b.classList.add('correct');
+      else if (b.getAttribute('onclick').includes("'"+choice+"'")) b.classList.add('incorrect');
+    });
+    if (choice === 'c') {
+      fb.innerHTML = '❌ Las plantas no pueden moverse solas. Eso correspondería a otro tipo de seres vivos. <br><br>La respuesta correcta es que la planta <strong>creció</strong> en tamaño y <strong>se desarrolló</strong> al formar nuevas estructuras. ¡Inténtalo de nuevo!';
+    } else {
+      fb.innerHTML = '❌ No es completamente correcta. Sofía observó <em>dos</em> procesos: crecimiento (más grande) Y desarrollo (nuevas estructuras). Ambos ocurrieron al mismo tiempo. ¡Inténtalo de nuevo!';
+    }
+    fb.className = 'feedback-box show incorrect';
+    retry.classList.add('show');
+  }
+}
+
+function resetAp() {
+  document.querySelectorAll('#s9 .btn-choice').forEach(b => { b.disabled = false; b.className = 'btn-choice'; });
+  document.getElementById('fb-ap').className = 'feedback-box';
+  document.getElementById('fb-ap').innerHTML = '';
+  document.getElementById('retry-ap').classList.remove('show');
+}
+
+// ──────────────────────────────────────────
+// SLIDE 10 – REPASO
+// ──────────────────────────────────────────
+const REPASO_QS = [
+  {
+    q: '¿Cuál de estas etapas pertenece al ciclo de vida de las plantas?',
+    opts: ['Pupa', 'Germinación 🌱', 'Metamorfosis', 'Muda de piel'],
+    ans: 1,
+    fb_ok: '✅ ¡Correcto! La germinación es la etapa en la que la semilla comienza a brotar y se convierte en plántula.',
+    fb_bad: '❌ Esa etapa no corresponde a las plantas. La respuesta correcta es la <strong>germinación</strong>, cuando la semilla comienza a brotar.'
+  },
+  {
+    q: '¿En qué se diferencia un mamífero (como un perro) de un insecto (como la mariposa) en su desarrollo?',
+    opts: [
+      'Los mamíferos tienen metamorfosis y los insectos no',
+      'Los insectos tienen metamorfosis completa; los mamíferos crecen gradualmente sin cambiar radicalmente de forma ✅',
+      'Los mamíferos nacen de huevos y los insectos no',
+      'No hay ninguna diferencia en su desarrollo'
+    ],
+    ans: 1,
+    fb_ok: '✅ ¡Exacto! Los insectos como la mariposa pasan por metamorfosis (cambio radical de forma). Los mamíferos como el perro crecen gradualmente, sin transformarse completamente.',
+    fb_bad: '❌ No es la correcta. Los <strong>insectos</strong> como la mariposa tienen metamorfosis (transformación radical). Los <strong>mamíferos</strong> como el perro crecen gradualmente sin cambiar su forma de manera radical.'
+  },
+  {
+    q: '¿Qué ocurre dentro de la crisálida durante la metamorfosis de la mariposa?',
+    opts: [
+      'La oruga duerme profundamente',
+      'La oruga crece de tamaño rápidamente',
+      'El cuerpo de la oruga se reorganiza y transforma para convertirse en mariposa 🦋',
+      'La oruga se convierte en huevo nuevamente'
+    ],
+    ans: 2,
+    fb_ok: '✅ ¡Muy bien! Dentro de la crisálida, los tejidos de la oruga se reorganizan completamente para formar las alas, las patas y el cuerpo de la mariposa adulta.',
+    fb_bad: '❌ No es correcto. Dentro de la crisálida no solo duerme ni crece. Sus tejidos se <strong>transforman y reorganizan</strong> completamente para dar lugar a la mariposa adulta.'
+  },
+  {
+    q: '¿Qué nombre recibe el conjunto de etapas que vive un ser vivo desde su nacimiento hasta que se reproduce?',
+    opts: ['Metamorfosis', 'Ciclo de vida ♻️', 'Germinación', 'Crecimiento'],
+    ans: 1,
+    fb_ok: '✅ ¡Correcto! El <strong>ciclo de vida</strong> es la serie de etapas por las que pasa un ser vivo desde su nacimiento o germinación hasta su reproducción.',
+    fb_bad: '❌ No es la respuesta correcta. El término que describe todas las etapas de vida de un ser vivo es <strong>"ciclo de vida"</strong>. ¡Vuelve a intentarlo!'
+  },
+  {
+    q: 'Un árbol de mango pasa de tener 50 cm de alto a medir 4 metros en 10 años. ¿Qué proceso refleja principalmente este cambio?',
+    opts: ['Desarrollo', 'Metamorfosis', 'Crecimiento 🌳', 'Reproducción'],
+    ans: 2,
+    fb_ok: '✅ ¡Perfecto! Aumentar en altura y tamaño sin cambiar radicalmente de forma se llama <strong>crecimiento</strong>. El árbol sigue siendo un árbol, solo que más grande.',
+    fb_bad: '❌ Recuerda: cuando un ser vivo solo aumenta de tamaño o masa sin cambiar su forma, eso es <strong>crecimiento</strong>. El árbol no cambió su estructura fundamental, solo creció.'
+  }
+];
+
+let repasoIdx = 0;
+let repasoScore = 0;
+let repasoAnswered = false;
+
+function initRepaso() {
+  repasoIdx = 0;
+  repasoScore = 0;
+  repasoAnswered = false;
+  document.getElementById('repaso-score').style.display = 'none';
+  renderRepasoQ();
+}
+
+function renderRepasoQ() {
+  const dots = document.getElementById('step-dots');
+  dots.innerHTML = REPASO_QS.map((_, i) => {
+    let cls = 'step-dot';
+    if (i < repasoIdx) cls += ' done';
+    else if (i === repasoIdx) cls += ' current';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+
+  const q = REPASO_QS[repasoIdx];
+  const container = document.getElementById('repaso-q');
+  container.innerHTML = `
+    <div class="card">
+      <span class="q-num">Pregunta ${repasoIdx+1} de ${REPASO_QS.length}</span>
+      <p class="question-text">${q.q}</p>
+      ${q.opts.map((opt,i) => `<button class="btn-choice" id="rq-opt-${i}" onclick="checkRepaso(${i})">${opt}</button>`).join('')}
+      <div class="feedback-box" id="repaso-fb"></div>
+      <button class="retry-btn" id="repaso-retry" onclick="retryRepaso()" style="display:none">🔄 Intentar de nuevo</button>
+      <button class="check-btn" id="repaso-next" onclick="nextRepaso()" style="display:none; margin-top:10px">Siguiente ➡️</button>
+    </div>
+  `;
+  repasoAnswered = false;
+}
+
+function checkRepaso(idx) {
+  if (repasoAnswered) return;
+  repasoAnswered = true;
+  const q = REPASO_QS[repasoIdx];
+  const fb = document.getElementById('repaso-fb');
+  const btns = document.querySelectorAll('[id^="rq-opt-"]');
+  btns.forEach(b => b.disabled = true);
+  if (idx === q.ans) {
+    repasoScore++;
+    btns[idx].classList.add('correct');
+    fb.innerHTML = q.fb_ok;
+    fb.className = 'feedback-box show correct';
+    document.getElementById('repaso-next').style.display = 'inline-block';
+  } else {
+    btns[idx].classList.add('incorrect');
+    btns[q.ans].classList.add('correct');
+    fb.innerHTML = q.fb_bad;
+    fb.className = 'feedback-box show incorrect';
+    document.getElementById('repaso-retry').style.display = 'inline-block';
+  }
+}
+
+function retryRepaso() {
+  repasoAnswered = false;
+  renderRepasoQ();
+}
+
+function nextRepaso() {
+  if (repasoIdx < REPASO_QS.length - 1) {
+    repasoIdx++;
+    renderRepasoQ();
+  } else {
+    showRepasoScore();
+  }
+}
+
+function showRepasoScore() {
+  document.getElementById('repaso-q').innerHTML = '';
+  document.getElementById('step-dots').innerHTML = REPASO_QS.map(() => '<div class="step-dot done"></div>').join('');
+  const sc = document.getElementById('repaso-score');
+  const pct = Math.round((repasoScore / REPASO_QS.length) * 100);
+  let msg = '';
+  if (pct === 100) msg = '🏆 ¡Perfecto! Dominas completamente el tema.';
+  else if (pct >= 80) msg = '🌟 ¡Muy bien! Tienes una gran comprensión del tema.';
+  else if (pct >= 60) msg = '💪 ¡Buen trabajo! Puedes repasar algunos conceptos para mejorar.';
+  else msg = '📖 Sigue practicando. Te recomiendo releer el contenido antes de continuar.';
+  sc.innerHTML = `<h3>${repasoScore}/${REPASO_QS.length} correctas</h3><p>${msg}</p>`;
+  sc.style.display = 'block';
+}
+
+// ──────────────────────────────────────────
+// META
+// ──────────────────────────────────────────
+function selectMeta(el) {
+  const siblings = el.parentElement.querySelectorAll('.meta-option');
+  siblings.forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+</script>
+</body>
+</html>
